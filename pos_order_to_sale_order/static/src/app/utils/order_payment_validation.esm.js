@@ -26,12 +26,13 @@ patch(OrderPaymentValidation.prototype, {
 
         // Already converted in this browser session (double Validate).
         if (!order.uiState?.saleOrderConverted) {
-            let result;
+            let result = null;
             try {
-                result = await this.pos.data.call("sale.order", "create_order_from_pos", [
-                    order.serializeForORM({keepCommands: true}),
-                    orderState,
-                ]);
+                result = await this.pos.data.call(
+                    "sale.order",
+                    "create_order_from_pos",
+                    [order.serializeForORM({keepCommands: true}), orderState]
+                );
             } catch (error) {
                 return this.handleValidationError(error);
             }

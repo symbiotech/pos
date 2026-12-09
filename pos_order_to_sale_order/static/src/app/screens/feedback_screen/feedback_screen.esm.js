@@ -6,7 +6,9 @@ import {patch} from "@web/core/utils/patch";
 patch(FeedbackScreen.prototype, {
     get canSendReceipt() {
         // A converted order has no server pos.order to send a receipt for.
-        return this.pos.canSendReceipt && !this.currentOrder?.uiState?.saleOrderConverted;
+        return (
+            this.pos.canSendReceipt && !this.currentOrder?.uiState?.saleOrderConverted
+        );
     },
 
     clickSend() {

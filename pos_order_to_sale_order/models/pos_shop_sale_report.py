@@ -26,21 +26,15 @@ class PosShopSaleReport(models.Model):
     pos_session_id = fields.Many2one(
         comodel_name="pos.session", string="PoS Session", readonly=True
     )
-    company_id = fields.Many2one(
-        comodel_name="res.company", string="Company", readonly=True
-    )
-    currency_id = fields.Many2one(
-        comodel_name="res.currency", string="Currency", readonly=True
-    )
+    company_id = fields.Many2one(comodel_name="res.company", readonly=True)
+    currency_id = fields.Many2one(comodel_name="res.currency", readonly=True)
     amount_total = fields.Monetary(
         string="Total", readonly=True, currency_field="currency_id"
     )
     pos_order_id = fields.Many2one(
         comodel_name="pos.order", string="PoS Order", readonly=True
     )
-    sale_order_id = fields.Many2one(
-        comodel_name="sale.order", string="Sale Order", readonly=True
-    )
+    sale_order_id = fields.Many2one(comodel_name="sale.order", readonly=True)
 
     def action_open_document(self):
         self.ensure_one()

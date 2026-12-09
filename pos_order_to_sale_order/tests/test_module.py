@@ -33,11 +33,8 @@ class TestUi(TestPointOfSaleHttpCommon):
 
         # Make the test compatible with pos_minimize_menu
         if "iface_important_buttons" in self.main_pos_config._fields:
-            self.main_pos_config.iface_important_buttons = ",".join(
-                [
-                    "CreateOrderButton",
-                    "OrderlineCustomerNoteButton",
-                ]
+            self.main_pos_config.iface_important_buttons = (
+                "CreateOrderButton,OrderlineCustomerNoteButton"
             )
 
     def _assert_invoiced_sale_order(self, order):

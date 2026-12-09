@@ -150,19 +150,19 @@ class SaleOrder(models.Model):
 
         # POS cashiers may not have Sales ACLs.
         cashier = self.env.user
-        self = self.sudo()
+        sale_orders = self.sudo()
 
         # Idempotent: retries / double-Validate reuse the same sale order.
-        existing = self._find_sale_order_from_pos_uuid(order_data.get("uuid"))
+        existing = sale_orders._find_sale_order_from_pos_uuid(order_data.get("uuid"))
         if existing:
             return {"sale_order_id": existing.id}
 
-        order_vals = self._prepare_from_pos(
+        order_vals = sale_orders._prepare_from_pos(
             order_data, line_vals_list, default_user=cashier
         )
         try:
             with self.env.cr.savepoint():
-                sale_order = self.with_context(
+                sale_order = sale_orders.with_context(
                     pos_order_lines_data=line_vals_list
                 ).create(order_vals)
                 sale_order._recompute_taxes()
@@ -177,7 +177,9 @@ class SaleOrder(models.Model):
                     invoices = sale_order._create_invoices()
                     invoices.action_post()
         except UniqueViolation:
-            existing = self._find_sale_order_from_pos_uuid(order_data.get("uuid"))
+            existing = sale_orders._find_sale_order_from_pos_uuid(
+                order_data.get("uuid")
+            )
             if existing:
                 return {"sale_order_id": existing.id}
             raise

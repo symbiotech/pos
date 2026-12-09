@@ -13,7 +13,7 @@
     "development_status": "Production/Stable",
     "website": "https://github.com/OCA/pos",
     "data": [
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "views/view_res_config_settings.xml",
         "views/view_sale_order.xml",
         "views/view_pos_session.xml",
