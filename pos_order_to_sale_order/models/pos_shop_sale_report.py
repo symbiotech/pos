@@ -38,18 +38,21 @@ class PosShopSaleReport(models.Model):
 
     def action_open_document(self):
         self.ensure_one()
-        if self.pos_order_id:
+        self.check_access("read")
+        document = self.pos_order_id or self.sale_order_id
+        if not document.has_access("read"):
             return {
-                "type": "ir.actions.act_window",
-                "res_model": "pos.order",
-                "res_id": self.pos_order_id.id,
-                "view_mode": "form",
-                "target": "current",
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "message": self.env._("You do not have access to this order."),
+                    "type": "warning",
+                },
             }
         return {
             "type": "ir.actions.act_window",
-            "res_model": "sale.order",
-            "res_id": self.sale_order_id.id,
+            "res_model": document._name,
+            "res_id": document.id,
             "view_mode": "form",
             "target": "current",
         }

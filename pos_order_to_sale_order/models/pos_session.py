@@ -39,7 +39,9 @@ class PosSession(models.Model):
                 session.shop_sale_amount_total = 0.0
             return
         PosOrder = self.env["pos.order"]
-        SaleOrder = self.env["sale.order"]
+        # Cashiers can see totals for sessions they can read, not sale orders.
+        readable_sessions = self._filtered_access("read")
+        SaleOrder = self.env["sale.order"].sudo()
         pos_totals = {
             session.id: (count, amount or 0.0)
             for session, amount, count in PosOrder._read_group(
@@ -53,14 +55,16 @@ class PosSession(models.Model):
         }
         sale_totals = {
             session.id: (count, amount or 0.0)
-            for session, amount, count in SaleOrder._read_group(
+            for session, company, amount, count in SaleOrder._read_group(
                 domain=[
-                    ("pos_session_id", "in", self.ids),
+                    ("pos_session_id", "in", readable_sessions.ids),
+                    ("company_id", "in", self.env.companies.ids),
                     ("state", "!=", "cancel"),
                 ],
-                groupby=["pos_session_id"],
+                groupby=["pos_session_id", "company_id"],
                 aggregates=["amount_total:sum", "__count"],
             )
+            if company == session.company_id
         }
         for session in self:
             pos_count, pos_amount = pos_totals.get(session.id, (0, 0.0))

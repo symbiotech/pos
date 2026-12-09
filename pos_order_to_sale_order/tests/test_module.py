@@ -160,7 +160,6 @@ class TestUi(TestPointOfSaleHttpCommon):
                 {
                     "product_id": product.id,
                     "qty": 1,
-                    "discount": 0,
                     "price_unit": 1,
                 }
             ],
@@ -169,6 +168,7 @@ class TestUi(TestPointOfSaleHttpCommon):
         result = orders.create_order_from_pos(payload, "draft")
         order = self.env["sale.order"].browse(result["sale_order_id"])
         self.assertEqual(order.user_id, self.pos_user)
+        self.assertEqual(order.order_line.discount, 0)
 
         unavailable = self.env["product.product"].create({"name": "Not sold in POS"})
         payload["lines"][0]["product_id"] = unavailable.id
@@ -209,15 +209,22 @@ class TestUi(TestPointOfSaleHttpCommon):
         self.assertAlmostEqual(
             session.shop_sale_amount_total, sale_order.amount_total, places=2
         )
+        cashier_session = session.with_user(self.pos_user)
+        self.assertEqual(cashier_session.shop_sale_order_count, 1)
+        self.assertAlmostEqual(
+            cashier_session.shop_sale_amount_total, sale_order.amount_total, places=2
+        )
 
         other_company = self.env["res.company"].create({"name": "Other shop company"})
         self.pos_user.company_ids |= other_company
         report = self.env["pos.shop.sale.report"].with_user(self.pos_user)
         domain = [("sale_order_id", "=", sale_order.id)]
-        self.assertTrue(
-            report.with_context(allowed_company_ids=[session.company_id.id]).search(
-                domain
-            )
+        cashier_row = report.with_context(
+            allowed_company_ids=[session.company_id.id]
+        ).search(domain)
+        self.assertTrue(cashier_row)
+        self.assertEqual(
+            cashier_row.action_open_document()["tag"], "display_notification"
         )
         self.assertFalse(
             report.with_context(allowed_company_ids=[other_company.id]).search(domain)

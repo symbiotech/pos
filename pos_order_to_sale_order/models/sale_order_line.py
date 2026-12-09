@@ -14,7 +14,7 @@ class SaleOrderLine(models.Model):
             "sequence": sequence,
             "product_id": order_line_data["product_id"],
             "product_uom_qty": order_line_data["qty"],
-            "discount": order_line_data["discount"],
+            "discount": order_line_data.get("discount", 0),
             "price_unit": order_line_data["price_unit"],
         }
 

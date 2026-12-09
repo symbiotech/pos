@@ -52,7 +52,7 @@ export function getSaleOrderData(order) {
         lines: order.getOrderlines().map((line) => ({
             product_id: line.product_id.id,
             qty: line.qty,
-            discount: line.discount,
+            discount: line.getDiscount(),
             price_unit: line.price_unit,
             customer_note: line.customer_note,
         })),
