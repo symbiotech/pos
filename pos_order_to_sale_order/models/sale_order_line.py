@@ -2,7 +2,7 @@
 # @author: Sylvain LE GAL (https://twitter.com/legalsylvain)
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 
-from odoo import Command, api, models
+from odoo import api, models
 
 
 class SaleOrderLine(models.Model):
@@ -16,7 +16,6 @@ class SaleOrderLine(models.Model):
             "product_uom_qty": order_line_data["qty"],
             "discount": order_line_data["discount"],
             "price_unit": order_line_data["price_unit"],
-            "tax_ids": [Command.set(order_line_data["tax_ids"])],
         }
 
     def _get_sale_order_line_multiline_description_sale(self):

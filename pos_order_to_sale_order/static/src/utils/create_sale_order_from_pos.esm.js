@@ -40,6 +40,25 @@ export function shouldCreateSaleOrderOnValidate(config, order) {
     return payments.every((payment) => payment.payment_method_id?.type === "pay_later");
 }
 
+export function getSaleOrderData(order) {
+    return {
+        uuid: order.uuid,
+        name: order.name,
+        session_id: order.session_id.id,
+        partner_id: order.getPartner()?.id,
+        pricelist_id: order.pricelist_id?.id,
+        fiscal_position_id: order.fiscal_position_id?.id,
+        // A sale order needs the full cart, not the POS sync command delta.
+        lines: order.getOrderlines().map((line) => ({
+            product_id: line.product_id.id,
+            qty: line.qty,
+            discount: line.discount,
+            price_unit: line.price_unit,
+            customer_note: line.customer_note,
+        })),
+    };
+}
+
 /**
  * Create a sale order from the current PoS order.
  *
@@ -52,7 +71,7 @@ export async function createSaleOrderFromPos(pos, orm, ui, orderState, options =
     ui.block();
     try {
         await orm.call("sale.order", "create_order_from_pos", [
-            currentOrder.serializeForORM({keepCommands: true}),
+            getSaleOrderData(currentOrder),
             orderState,
         ]);
         if (removeOrder) {

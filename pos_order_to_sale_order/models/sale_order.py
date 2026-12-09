@@ -40,18 +40,52 @@ class SaleOrder(models.Model):
     )
 
     @api.model
-    def _get_create_line_vals_from_pos(self, order_data):
-        """Return vals dicts for POS order lines marked as create commands only."""
-        return [
-            line_data[2]
-            for line_data in order_data.get("lines") or []
-            if (
-                isinstance(line_data, (list, tuple))
-                and len(line_data) >= 3
-                and line_data[0] == Command.CREATE
-                and isinstance(line_data[2], dict)
+    def _check_pos_sale_order_references(self, session, order_data, lines):
+        company = session.company_id
+        config = session.config_id
+        partner = self.env["res.partner"].search(
+            [
+                ("id", "=", order_data["partner_id"]),
+                ("company_id", "in", [False, company.id]),
+            ]
+        )
+        if not partner:
+            raise AccessError(self.env._("The customer is not available to this POS."))
+
+        product_ids = {line["product_id"] for line in lines}
+        products = self.env["product.product"].search(
+            [
+                ("id", "in", list(product_ids)),
+                ("company_id", "in", [False, company.id]),
+                ("available_in_pos", "=", True),
+                ("sale_ok", "=", True),
+            ]
+        )
+        if product_ids != set(products.ids):
+            raise AccessError(self.env._("A product is not available to this POS."))
+
+        partner = partner.with_company(company)
+        pricelists = (
+            config._get_available_pricelists() | partner.property_product_pricelist
+        ).filtered(lambda record: not record.company_id or record.company_id == company)
+        if (
+            order_data.get("pricelist_id")
+            and order_data["pricelist_id"] not in pricelists.ids
+        ):
+            raise AccessError(self.env._("The pricelist is not available to this POS."))
+
+        fiscal_positions = (
+            config.fiscal_position_ids
+            | config.default_fiscal_position_id
+            | partner.property_account_position_id
+        ).filtered(lambda record: not record.company_id or record.company_id == company)
+        if (
+            order_data.get("fiscal_position_id")
+            and order_data["fiscal_position_id"] not in fiscal_positions.ids
+        ):
+            raise AccessError(
+                self.env._("The fiscal position is not available to this POS.")
             )
-        ]
 
     @api.model
     def _get_pos_session_for_order_creation(self, order_data):
@@ -91,21 +125,28 @@ class SaleOrder(models.Model):
         user = default_user or self.env.user
         return {
             "partner_id": order_data["partner_id"],
+            "company_id": session.company_id.id,
             "pos_session_id": session.id,
             "pos_order_uuid": order_data.get("uuid") or False,
             "origin": self.env._("Point of Sale %s", session.name),
             "client_order_ref": order_data.get("name") or session.name,
-            "user_id": order_data.get("user_id") or user.id,
+            "user_id": user.id,
             "pricelist_id": order_data.get("pricelist_id") or False,
             "fiscal_position_id": order_data.get("fiscal_position_id") or False,
             "order_line": order_lines,
         }
 
     @api.model
-    def _find_sale_order_from_pos_uuid(self, pos_order_uuid):
+    def _find_sale_order_from_pos_uuid(self, pos_order_uuid, session):
         if not pos_order_uuid:
             return self.browse()
-        return self.search([("pos_order_uuid", "=", pos_order_uuid)], limit=1)
+        return self.search(
+            [
+                ("pos_order_uuid", "=", pos_order_uuid),
+                ("pos_session_id", "=", session.id),
+            ],
+            limit=1,
+        )
 
     def _validate_pickings_from_pos(self):
         """Mark related pickings done, handling validate wizards when needed."""
@@ -144,16 +185,19 @@ class SaleOrder(models.Model):
         # Validate session/config with the caller's ACLs before elevating.
         session = self._get_pos_session_for_order_creation(order_data)
         self._check_pos_create_action_allowed(session, action)
-        line_vals_list = self._get_create_line_vals_from_pos(order_data)
+        line_vals_list = order_data.get("lines")
         if not line_vals_list:
             raise UserError(self.env._("No order lines to create a sale order from."))
+        self._check_pos_sale_order_references(session, order_data, line_vals_list)
 
         # POS cashiers may not have Sales ACLs.
         cashier = self.env.user
-        sale_orders = self.sudo()
+        sale_orders = self.sudo().with_company(session.company_id)
 
         # Idempotent: retries / double-Validate reuse the same sale order.
-        existing = sale_orders._find_sale_order_from_pos_uuid(order_data.get("uuid"))
+        existing = sale_orders._find_sale_order_from_pos_uuid(
+            order_data.get("uuid"), session
+        )
         if existing:
             return {"sale_order_id": existing.id}
 
@@ -178,7 +222,7 @@ class SaleOrder(models.Model):
                     invoices.action_post()
         except UniqueViolation:
             existing = sale_orders._find_sale_order_from_pos_uuid(
-                order_data.get("uuid")
+                order_data.get("uuid"), session
             )
             if existing:
                 return {"sale_order_id": existing.id}

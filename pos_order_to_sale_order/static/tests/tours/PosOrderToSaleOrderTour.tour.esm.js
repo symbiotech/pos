@@ -1,4 +1,5 @@
 /** @odoo-module **/
+/* global posmodel */
 /*
     Copyright (C) 2022-Today GRAP (http://www.grap.coop)
     @author Sylvain LE GAL (https://twitter.com/legalsylvain)
@@ -35,6 +36,17 @@ registry.category("web_tour.tours").add("PosOrderToSaleOrderOneShotTour", {
             Chrome.startPoS(),
             Dialog.confirm("Open Register"),
             ProductScreen.addOrderline("Whiteboard Pen", "1"),
+            {
+                content: "Save the first line as part of a synced draft",
+                trigger: ".product-screen",
+                async run() {
+                    const order = posmodel.getOrder();
+                    await posmodel.syncAllOrders({orders: [order], throw: true});
+                    if (!order.isSynced || !order.getOrderlines()[0].isSynced) {
+                        throw new Error("The draft and its first line must be synced.");
+                    }
+                },
+            },
             ProductScreen.addOrderline("Wall Shelf Unit", "1"),
             ProductScreen.addCustomerNote("Product Note"),
             ProductScreen.clickPartnerButton(),

@@ -2,6 +2,7 @@
 
 import {
     getDefaultCreateSaleOrderState,
+    getSaleOrderData,
     shouldCreateSaleOrderOnValidate,
 } from "@pos_order_to_sale_order/utils/create_sale_order_from_pos.esm";
 import OrderPaymentValidation from "@point_of_sale/app/utils/order_payment_validation";
@@ -31,7 +32,7 @@ patch(OrderPaymentValidation.prototype, {
                 result = await this.pos.data.call(
                     "sale.order",
                     "create_order_from_pos",
-                    [order.serializeForORM({keepCommands: true}), orderState]
+                    [getSaleOrderData(order), orderState]
                 );
             } catch (error) {
                 return this.handleValidationError(error);

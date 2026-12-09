@@ -9,9 +9,14 @@ patch(PosStore.prototype, {
      * Deleting before super.orderDone would break order.setScreenData().
      */
     orderDone(order) {
-        const converted = order?.uiState?.saleOrderConverted && !order.isSynced;
+        const converted = order?.uiState?.saleOrderConverted;
         const result = super.orderDone(...arguments);
         if (converted) {
+            if (order.isSynced) {
+                // A previously synced draft still exists on the server.
+                this.addPendingOrder([order.id], true);
+                this.syncAllOrdersDebounced();
+            }
             this.data.localDeleteCascade(order);
         }
         return result;
@@ -59,7 +64,7 @@ patch(PosStore.prototype, {
         }
         const filteredIds = ids.filter((id) => {
             const order = this.models["pos.order"].get(id);
-            return !this._isConvertedUnsyncedPosOrder(order);
+            return !order?.uiState?.saleOrderConverted;
         });
         if (!filteredIds.length) {
             return;

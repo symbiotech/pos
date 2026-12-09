@@ -2,6 +2,7 @@
 # @author Sylvain LE GAL (https://twitter.com/legalsylvain)
 # License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 
+from odoo.exceptions import AccessError
 from odoo.tests import tagged
 
 from odoo.addons.point_of_sale.tests.test_frontend import TestPointOfSaleHttpCommon
@@ -147,6 +148,33 @@ class TestUi(TestPointOfSaleHttpCommon):
         )
         self._assert_invoiced_sale_order(after_orders[-1])
 
+    def test_pos_conversion_checks_product_and_uses_cashier(self):
+        self._prepare_pos_for_tour()
+        session = self.main_pos_config.current_session_id
+        product = self.whiteboard_pen.product_variant_id
+        payload = {
+            "session_id": session.id,
+            "partner_id": self.pos_partner.id,
+            "user_id": self.pos_admin.id,
+            "lines": [
+                {
+                    "product_id": product.id,
+                    "qty": 1,
+                    "discount": 0,
+                    "price_unit": 1,
+                }
+            ],
+        }
+        orders = self.env["sale.order"].with_user(self.pos_user)
+        result = orders.create_order_from_pos(payload, "draft")
+        order = self.env["sale.order"].browse(result["sale_order_id"])
+        self.assertEqual(order.user_id, self.pos_user)
+
+        unavailable = self.env["product.product"].create({"name": "Not sold in POS"})
+        payload["lines"][0]["product_id"] = unavailable.id
+        with self.assertRaises(AccessError):
+            orders.create_order_from_pos(payload, "draft")
+
     def test_shop_sale_session_totals(self):
         self.main_pos_config.with_user(self.pos_user).open_ui()
         session = self.main_pos_config.current_session_id
@@ -180,6 +208,19 @@ class TestUi(TestPointOfSaleHttpCommon):
         self.assertEqual(session.shop_sale_order_count, 1)
         self.assertAlmostEqual(
             session.shop_sale_amount_total, sale_order.amount_total, places=2
+        )
+
+        other_company = self.env["res.company"].create({"name": "Other shop company"})
+        self.pos_user.company_ids |= other_company
+        report = self.env["pos.shop.sale.report"].with_user(self.pos_user)
+        domain = [("sale_order_id", "=", sale_order.id)]
+        self.assertTrue(
+            report.with_context(allowed_company_ids=[session.company_id.id]).search(
+                domain
+            )
+        )
+        self.assertFalse(
+            report.with_context(allowed_company_ids=[other_company.id]).search(domain)
         )
 
         sale_order.action_cancel()
