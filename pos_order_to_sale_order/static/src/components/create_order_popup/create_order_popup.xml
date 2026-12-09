@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="pos_order_to_sale_order.CreateOrderPopup" owl="1">
+        <Dialog title.translate="Create Sale Order">
+            <div class="control-buttons control-buttons-modal d-grid gap-2 mt-2">
+                <button
+                    t-if="this.pos.config.iface_create_draft_sale_order"
+                    class="btn btn-secondary btn-lg py-5 button-draft-sale-order"
+                    t-on-click="() => this.createDraftSaleOrder()"
+                >
+                    <i
+                    class="fa fa-file-o"
+                    aria-hidden="true"
+                /> Create Draft Sale Order
+                </button>
+                <button
+                    t-if="this.pos.config.iface_create_confirmed_sale_order"
+                    class="btn btn-secondary btn-lg py-5"
+                    t-on-click="() => this.createConfirmedSaleOrder()"
+                >
+                    <i class="fa fa-file-text-o" aria-hidden="true" />
+                    Create Confirmed Sale Order
+                </button>
+                <button
+                    t-if="this.pos.config.iface_create_delivered_sale_order"
+                    class="btn btn-secondary btn-lg py-5"
+                    t-on-click="() => this.createDeliveredSaleOrder()"
+                >
+                    <i class="fa fa-file-text-o" aria-hidden="true" />
+                    <span aria-hidden="true"> + </span>
+                    <i class="fa fa-shopping-cart" aria-hidden="true" />
+                    Create Delivered Sale Order
+                </button>
+                <button
+                    t-if="this.pos.config.iface_create_invoiced_sale_order"
+                    class="btn btn-secondary btn-lg py-5 button-invoiced-sale-order"
+                    t-on-click="() => this.createInvoicedSaleOrder()"
+                >
+                    <i class="fa fa-file-text-o" aria-hidden="true" />
+                    <span aria-hidden="true"> + </span>
+                    <i class="fa fa-shopping-cart" aria-hidden="true" />
+                    <span aria-hidden="true"> + </span>
+                    <i class="fa fa-usd" aria-hidden="true" />
+                    Create Invoiced Sale Order
+                </button>
+            </div>
+        </Dialog>
+    </t>
+
+</templates>
