@@ -5,9 +5,9 @@
         <Dialog title.translate="Create Sale Order">
             <div class="control-buttons control-buttons-modal d-grid gap-2 mt-2">
                 <button
-                    t-if="pos.config.iface_create_draft_sale_order"
+                    t-if="this.pos.config.iface_create_draft_sale_order"
                     class="btn btn-secondary btn-lg py-5 button-draft-sale-order"
-                    t-on-click="createDraftSaleOrder"
+                    t-on-click="() => this.createDraftSaleOrder()"
                 >
                     <i
                     class="fa fa-file-o"
@@ -15,17 +15,17 @@
                 /> Create Draft Sale Order
                 </button>
                 <button
-                    t-if="pos.config.iface_create_confirmed_sale_order"
+                    t-if="this.pos.config.iface_create_confirmed_sale_order"
                     class="btn btn-secondary btn-lg py-5"
-                    t-on-click="createConfirmedSaleOrder"
+                    t-on-click="() => this.createConfirmedSaleOrder()"
                 >
                     <i class="fa fa-file-text-o" aria-hidden="true" />
                     Create Confirmed Sale Order
                 </button>
                 <button
-                    t-if="pos.config.iface_create_delivered_sale_order"
+                    t-if="this.pos.config.iface_create_delivered_sale_order"
                     class="btn btn-secondary btn-lg py-5"
-                    t-on-click="createDeliveredSaleOrder"
+                    t-on-click="() => this.createDeliveredSaleOrder()"
                 >
                     <i class="fa fa-file-text-o" aria-hidden="true" />
                     <span aria-hidden="true"> + </span>
@@ -33,9 +33,9 @@
                     Create Delivered Sale Order
                 </button>
                 <button
-                    t-if="pos.config.iface_create_invoiced_sale_order"
+                    t-if="this.pos.config.iface_create_invoiced_sale_order"
                     class="btn btn-secondary btn-lg py-5 button-invoiced-sale-order"
-                    t-on-click="createInvoicedSaleOrder"
+                    t-on-click="() => this.createInvoicedSaleOrder()"
                 >
                     <i class="fa fa-file-text-o" aria-hidden="true" />
                     <span aria-hidden="true"> + </span>
